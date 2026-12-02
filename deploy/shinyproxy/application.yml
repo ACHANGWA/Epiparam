@@ -32,12 +32,6 @@ proxy:
       container-memory-limit: 6g
       container-cpu-limit: 4
 
-# ShinyProxy always sits behind an HTTPS proxy (Codespaces port forwarding
-# now, Nginx on the VPS later). Trust its X-Forwarded-* headers so redirects
-# and cookies use https and the real host name, not http://localhost:8080.
-server:
-  forward-headers-strategy: native
-
 logging:
   level:
     # shows each app start/stop and why one failed; drop to INFO later
