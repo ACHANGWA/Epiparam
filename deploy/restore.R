@@ -22,6 +22,12 @@ options(repos = repos,
 
 lib <- .libPaths()[1]
 install.packages("renv")
+
+# renv.lock records BH as "1.84.0", but CRAN published that release as
+# "1.84.0-0", so no repository has a file by the recorded name. Correct the
+# record (same release) so renv fetches it directly.
+renv::record("BH@1.84.0-0", lockfile = "renv.lock")
+
 renv::restore(lockfile = "renv.lock", library = lib, prompt = FALSE, clean = FALSE)
 
 # The app calls library(webshot), but webshot is missing from renv.lock.
