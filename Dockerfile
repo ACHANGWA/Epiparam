@@ -17,7 +17,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 # ---- 1. system libraries, C++ toolchain, pandoc, Chrome ---------------------
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential gfortran wget ca-certificates \
+        build-essential gfortran wget curl ca-certificates \
         libcurl4-openssl-dev libssl-dev libxml2-dev zlib1g-dev libicu-dev \
         libfontconfig1-dev libfreetype6-dev libharfbuzz-dev libfribidi-dev \
         libpng-dev libjpeg-dev libtiff5-dev \
