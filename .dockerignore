@@ -1,0 +1,11 @@
+.git
+.devcontainer
+deploy/shinyproxy
+deploy/docker-compose.yml
+deploy/*.md
+stan_models
+stan_cache
+renv/library
+*.Rproj
+.Rproj.user
+.Rhistory

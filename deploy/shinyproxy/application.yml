@@ -1,0 +1,37 @@
+# ShinyProxy: one EpiParam container per user session.
+#
+# REHEARSAL SETTINGS. authentication is "none" because Codespaces port
+# forwarding is already private to your GitHub account. Before production,
+# switch to real logins (simple, LDAP or OpenID) and never commit passwords.
+
+proxy:
+  title: EpiParam
+  landing-page: /app/epiparam
+  port: 8080
+  authentication: none
+  hide-navbar: true
+
+  # the Rmd is knitted when each container starts, which takes 30-90 s
+  container-wait-time: 180000
+  # keep a session alive while its tab is open, including long Bayesian fits
+  heartbeat-rate: 10000
+  heartbeat-timeout: 600000
+
+  container-backend: docker
+  docker:
+    internal-networking: true
+
+  specs:
+    - id: epiparam
+      display-name: EpiParam
+      description: Epidemiological parameter estimation
+      container-image: epiparam:latest
+      container-network: sp-net
+      port: 3838
+      # one user's Bayesian run cannot take the whole server down
+      container-memory-limit: 6g
+      container-cpu-limit: 4
+
+logging:
+  file:
+    name: /opt/shinyproxy/logs/shinyproxy.log
