@@ -1,0 +1,52 @@
+# ShinyProxy on the Contabo VPS (8 vCPU / 24 GB), behind Nginx + HTTPS.
+#
+# Public tool: no login (decided 2026-12-03). Each browser gets its own
+# container; the caps below stop a crowd or an abuser from exhausting RAM.
+# Start with:
+#   SP_CONFIG=./shinyproxy/application.prod.yml DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose up -d
+
+proxy:
+  title: EpiParam
+  # app_direct, not /app/: the page and its files keep one address across
+  # visits (/app/ puts a new id in every file path), so browsers can cache
+  # them. Each visitor still gets their own container.
+  landing-page: /app_direct/epiparam/
+  port: 8080
+  authentication: none
+  hide-navbar: true
+
+  # A container idles at ~0.55 GB and reaches ~1.2 GB after real work.
+  # 16 x 1.2 GB leaves room for Ubuntu, Docker, ShinyProxy and Nginx in 24 GB.
+  # Visitor 17 sees "not enough capacity, please try again later".
+  max-total-instances: 16
+
+  # the Rmd is knitted when each container starts, which takes 30-90 s
+  container-wait-time: 180000
+  # a container is removed 10 minutes after its tab closes
+  heartbeat-rate: 10000
+  heartbeat-timeout: 600000
+
+  container-backend: docker
+  docker:
+    internal-networking: true
+
+  specs:
+    - id: epiparam
+      display-name: EpiParam
+      description: Epidemiological parameter estimation
+      container-image: epiparam:latest
+      container-network: sp-net
+      port: 3838
+      container-memory-limit: 3g
+      container-cpu-limit: 4
+      # Keep two containers started and warmed up (R packages attached, ~0.6 GB
+      # each), so a visitor gets one at once instead of waiting for R to start.
+      # A replacement is started as soon as one is taken.
+      minimum-seats-available: 2
+
+# Nginx sets X-Forwarded-Proto/Host, so redirects stay on https://
+server:
+  forward-headers-strategy: native
+
+# Logs go to `docker logs shinyproxy` (ShinyProxy 3.2 runs as a non-root user
+# and cannot write into the root-owned log volume).

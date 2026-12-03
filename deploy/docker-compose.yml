@@ -1,0 +1,34 @@
+# Runs ShinyProxy, which starts an epiparam:latest container per user.
+# Build the app image first:  docker build -t epiparam:latest .
+# Then, from this folder:     DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose up -d
+# Open:                       http://localhost:8080
+#
+# On the VPS use the production config (public, capped):
+#   SP_CONFIG=./shinyproxy/application.prod.yml DOCKER_GID=... docker compose up -d
+
+services:
+  shinyproxy:
+    image: openanalytics/shinyproxy:3.2.5
+    container_name: shinyproxy
+    restart: unless-stopped
+    # localhost only: Docker-published ports bypass ufw, so a plain "8080:8080"
+    # would put ShinyProxy on the internet without HTTPS. Nginx reaches it here.
+    ports:
+      - "127.0.0.1:8080:8080"
+    mem_limit: 1g
+    # ShinyProxy talks to Docker through the socket to start app containers
+    group_add:
+      - "${DOCKER_GID:-999}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${SP_CONFIG:-./shinyproxy/application.yml}:/opt/shinyproxy/application.yml:ro
+      - shinyproxy-logs:/opt/shinyproxy/logs
+    networks:
+      - sp-net
+
+networks:
+  sp-net:
+    name: sp-net
+
+volumes:
+  shinyproxy-logs:
