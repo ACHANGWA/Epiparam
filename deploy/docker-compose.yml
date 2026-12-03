@@ -3,8 +3,8 @@
 # Then, from this folder:     DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker compose up -d
 # Open:                       http://localhost:8080
 #
-# On the VPS the real config (with logins) lives in a file that is NOT in git:
-#   SP_CONFIG=./shinyproxy/application.local.yml DOCKER_GID=... docker compose up -d
+# On the VPS use the production config (public, capped):
+#   SP_CONFIG=./shinyproxy/application.prod.yml DOCKER_GID=... docker compose up -d
 
 services:
   shinyproxy:
