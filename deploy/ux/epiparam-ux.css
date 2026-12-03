@@ -80,10 +80,15 @@
 }
 
 /* ---- placeholders: no box is ever blank --------------------------------------
- * A skeleton of what the box will hold (shimmering), and a caption under it. */
+ * A still, faint skeleton of what the box will hold, and a caption under it.
+ * It shimmers only while the app is computing (Shiny marks <html> with
+ * .shiny-busy), so an idle page stays calm. */
 .chart-stage[data-epx-ph]:not([data-epx-hint])::before {
   content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -62%);
   pointer-events: none; z-index: 4; border-radius: 8px;
+  background: var(--epx-sk1);
+}
+html.shiny-busy .chart-stage[data-epx-ph]:not([data-epx-hint])::before {
   background: linear-gradient(100deg, var(--epx-sk1) 30%, var(--epx-sk2) 50%, var(--epx-sk1) 70%);
   background-size: 300% 100%; animation: epx-shimmer 1.6s ease-in-out infinite;
 }
