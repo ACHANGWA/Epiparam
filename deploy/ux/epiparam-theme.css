@@ -1,0 +1,188 @@
+/* EpiParam blue theme: a modern look over the original flexdashboard.
+ *
+ * Asked for by the app's owner (2026-12-03): blue, less "R Shiny", more like a
+ * web app, with motion. Loaded after epiparam-ux.css; the .Rmd is unchanged.
+ * Remove its <link> in the Nginx config to get the original brown look back.
+ */
+:root {
+  --ep-blue-950: #0A1A3F;
+  --ep-blue-900: #0F2A5F;
+  --ep-blue-800: #1E3A8A;
+  --ep-blue-600: #2563EB;
+  --ep-blue-500: #3B82F6;
+  --ep-cyan:     #06B6D4;
+  --ep-bg:       #F3F6FB;
+  --ep-card:     #FFFFFF;
+  --ep-line:     #E4EAF4;
+  --ep-ink:      #0F172A;
+  --ep-muted:    #64748B;
+  --ep-radius:   14px;
+  --ep-shadow:   0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px rgba(15, 23, 42, .06);
+  --ep-shadow-hover: 0 2px 4px rgba(15, 23, 42, .06), 0 14px 34px rgba(37, 99, 235, .12);
+
+  /* the UX layer's colours, in blue */
+  --epx-brand: var(--ep-blue-800);
+  --epx-accent: var(--ep-cyan);
+  --epx-muted: var(--ep-muted);
+  --epx-sk1: rgba(37, 99, 235, .07);
+  --epx-sk2: rgba(37, 99, 235, .17);
+}
+
+body, .dashboard-column, .dashboard-row, .section.level1 { background: var(--ep-bg) !important; }
+body { color: var(--ep-ink); }
+
+/* ---- top bar ------------------------------------------------------------- */
+.navbar, .navbar.navbar-inverse {
+  background: linear-gradient(100deg, var(--ep-blue-950) 0%, var(--ep-blue-800) 55%, var(--ep-blue-600) 100%) !important;
+  border: 0 !important; border-radius: 0 !important;
+  box-shadow: 0 4px 18px rgba(10, 26, 63, .25);
+}
+.navbar .navbar-brand { color: #fff !important; letter-spacing: .3px; }
+.navbar .nav-link, .navbar .navbar-nav > li > a {
+  color: rgba(255, 255, 255, .72) !important; border-radius: 999px;
+  padding: 6px 14px !important; margin: 0 2px; transition: background .2s, color .2s;
+}
+.navbar .nav-link:hover, .navbar .navbar-nav > li > a:hover { color: #fff !important; background: rgba(255, 255, 255, .1); }
+.navbar .nav-link.active, .navbar .navbar-nav > li.active > a {
+  color: #fff !important; background: rgba(255, 255, 255, .16) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+}
+
+/* ---- sidebar --------------------------------------------------------------- */
+.section.sidebar {
+  background: linear-gradient(180deg, var(--ep-blue-900) 0%, var(--ep-blue-950) 100%) !important;
+  border-right: 0 !important; box-shadow: 4px 0 20px rgba(10, 26, 63, .12);
+}
+.section.sidebar .form-control, .section.sidebar .selectize-input, .section.sidebar select {
+  border-radius: 10px !important; border: 1px solid rgba(255, 255, 255, .18) !important;
+  box-shadow: none !important; transition: border-color .2s, box-shadow .2s;
+}
+.section.sidebar .form-control:focus, .section.sidebar .selectize-input.focus {
+  border-color: var(--ep-cyan) !important; box-shadow: 0 0 0 3px rgba(6, 182, 212, .25) !important;
+}
+.section.sidebar .btn-default:not(.btn-primary), .section.sidebar .btn-secondary, .section.sidebar .btn-file,
+.section.sidebar .shiny-download-link {
+  background: rgba(255, 255, 255, .1) !important; color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, .22) !important; border-radius: 10px !important;
+  transition: background .2s, transform .15s;
+}
+.section.sidebar .btn-default:not(.btn-primary):hover, .section.sidebar .btn-file:hover,
+.section.sidebar .shiny-download-link:hover { background: rgba(255, 255, 255, .18) !important; transform: translateY(-1px); }
+.section.sidebar .input-group .form-control[readonly] { background: rgba(255, 255, 255, .95) !important; color: var(--ep-ink); }
+.section.sidebar hr { border-color: rgba(255, 255, 255, .14) !important; }
+
+/* sidebar notes ("Note: ...") as a soft callout; epiparam-ux.js marks them */
+.section.sidebar .epx-note {
+  display: block; margin: 6px 0; padding: 10px 12px; border-radius: 10px;
+  background: rgba(255, 255, 255, .07); border-left: 3px solid var(--ep-cyan);
+  font-size: 12.5px !important; line-height: 1.5 !important; font-weight: 400 !important;
+  text-align: left !important; color: rgba(255, 255, 255, .86) !important;
+}
+.section.sidebar .epx-note *:not(i):not(svg):not(path) {
+  font-size: inherit !important; line-height: inherit !important; text-align: left !important; color: inherit !important;
+}
+
+/* primary action: Run Bayesian Model (the app gives it btn-default too) */
+.btn-primary, .section.sidebar .btn-primary, #run_bayes_inc, #run_bayes_si {
+  background: linear-gradient(135deg, var(--ep-blue-600), var(--ep-cyan)) !important;
+  border: 0 !important; border-radius: 12px !important; font-weight: 600;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, .35);
+  transition: transform .15s, box-shadow .2s, filter .2s;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(37, 99, 235, .45); filter: brightness(1.05); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled, .btn-primary.disabled { filter: grayscale(.4) brightness(.9); box-shadow: none; }
+
+/* sliders, radios, upload bar */
+.irs--shiny .irs-bar, .irs-bar { background: var(--ep-cyan) !important; border-color: var(--ep-cyan) !important; }
+.irs--shiny .irs-single, .irs-single { background: var(--ep-blue-600) !important; }
+.irs--shiny .irs-handle { border-color: var(--ep-cyan) !important; }
+input[type=radio], input[type=checkbox] { accent-color: var(--ep-cyan); }
+.progress-bar { background: linear-gradient(90deg, var(--ep-blue-600), var(--ep-cyan)) !important; }
+
+/* ---- cards ----------------------------------------------------------------- */
+.chart-wrapper {
+  background: var(--ep-card) !important; border: 0 !important; border-radius: var(--ep-radius) !important;
+  box-shadow: var(--ep-shadow) !important; overflow: hidden;
+  transition: transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s;
+}
+.chart-wrapper:hover { transform: translateY(-2px); box-shadow: var(--ep-shadow-hover) !important; }
+.chart-title {
+  background: var(--ep-card) !important; border-bottom: 1px solid var(--ep-line) !important;
+  color: var(--ep-blue-900) !important; font-weight: 600 !important; letter-spacing: .2px;
+}
+
+/* the lower, tabbed box of each page */
+.nav-tabs-custom {
+  background: var(--ep-card) !important; border: 0 !important; border-radius: var(--ep-radius) !important;
+  box-shadow: var(--ep-shadow) !important; overflow: hidden;
+}
+.nav-tabs-custom > .nav-tabs { border-bottom: 1px solid var(--ep-line) !important; border-radius: 0 !important; padding: 0 6px; }
+.nav-tabs-custom > .nav-tabs > li, .nav-tabs-custom > .nav-tabs > li.active { border-top: 0 !important; background: transparent !important; }
+.nav-tabs-custom .chart-wrapper { box-shadow: none !important; border-radius: 0 !important; transform: none !important; }
+
+/* tabs inside cards */
+.nav-tabs { border-bottom: 1px solid var(--ep-line) !important; background: var(--ep-card); }
+.nav-tabs .nav-link, .nav-tabs > li > a {
+  border: 0 !important; color: var(--ep-muted) !important; position: relative;
+  transition: color .2s; background: transparent !important;
+}
+.nav-tabs .nav-link::after, .nav-tabs > li > a::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px;
+  background: var(--ep-blue-600); border-radius: 2px; transform: scaleX(0); transition: transform .25s;
+}
+.nav-tabs .nav-link:hover, .nav-tabs > li > a:hover { color: var(--ep-blue-600) !important; }
+.nav-tabs .nav-link.active, .nav-tabs > li.active > a { color: var(--ep-blue-800) !important; font-weight: 600; }
+.nav-tabs .nav-link.active::after, .nav-tabs > li.active > a::after { transform: scaleX(1); }
+
+/* headline numbers (Sample Size, Cases, Latest Rt) */
+.chart-stage h1, .chart-stage h2, .chart-stage h3 { color: var(--ep-blue-800); }
+
+/* ---- tables ---------------------------------------------------------------- */
+table.dataTable thead th, table.dataTable thead td {
+  background: #F1F5FD !important; color: var(--ep-blue-900) !important;
+  border-bottom: 1px solid var(--ep-line) !important; font-weight: 600;
+}
+table.dataTable tbody tr { transition: background .15s; }
+table.dataTable tbody tr:hover { background: #F5F8FF !important; }
+.dt-buttons .dt-button, div.dt-buttons > .btn, .dt-buttons button {
+  background: #fff !important; color: var(--ep-blue-600) !important;
+  border: 1px solid #C9D8F5 !important; border-radius: 8px !important; box-shadow: none !important;
+  transition: background .15s, color .15s;
+}
+.dt-buttons .dt-button:hover, div.dt-buttons > .btn:hover, .dt-buttons button:hover {
+  background: var(--ep-blue-600) !important; color: #fff !important;
+}
+
+/* ---- messages ----------------------------------------------------------------- */
+.shiny-notification {
+  border-radius: 12px !important; border: 0 !important; border-left: 4px solid var(--ep-blue-600) !important;
+  background: #fff !important; color: var(--ep-ink) !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, .15) !important; opacity: 1 !important;
+}
+.shiny-notification-warning { border-left-color: #F59E0B !important; color: #78350F !important; background: #FFFBEB !important; }
+.shiny-notification-error { border-left-color: #EF4444 !important; color: #7F1D1D !important; background: #FEF2F2 !important; }
+.shiny-notification-message { border-left-color: var(--ep-cyan) !important; }
+
+/* the UX layer's pill and hint, in blue */
+.epx-pill { background: rgba(10, 26, 63, .94) !important; }
+.epx-dot { border-top-color: #67E8F9 !important; }
+.epx-pill-time { color: #93C5FD !important; }
+.chart-stage[data-epx-hint]::before {
+  border-color: rgba(37, 99, 235, .35) !important; background-color: rgba(37, 99, 235, .04) !important;
+  color: #334155 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563EB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpolyline points='17 8 12 3 7 8'/%3E%3Cline x1='12' y1='3' x2='12' y2='15'/%3E%3C/svg%3E") !important;
+}
+.chart-stage[data-epx-kind="run"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2306B6D4'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") !important;
+}
+.recalculating.html-widget-output::after, .recalculating.shiny-plot-output::after,
+.recalculating.datatables::after, .recalculating.shiny-html-output::after {
+  border-color: rgba(37, 99, 235, .18) !important; border-top-color: var(--ep-blue-600) !important;
+}
+#rmd_loader_wrapper { background: radial-gradient(1200px 600px at 50% 40%, #FFFFFF 0%, var(--ep-bg) 70%) !important; }
+.epx-brand { background: linear-gradient(90deg, var(--ep-blue-800), var(--ep-cyan)); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-wrapper, .chart-wrapper:hover, .btn-primary:hover { transition: none; transform: none; }
+}

@@ -59,9 +59,9 @@
     ],
     "r_t": [
       "Building the daily incidence curve…",
-      "Estimating Rₜ with EpiEstim over sliding windows…",
-      "Computing credible intervals for Rₜ…",
-      "Drawing Rₜ over time…"
+      "Estimating Rt with EpiEstim over sliding windows…",
+      "Computing credible intervals for Rt…",
+      "Drawing Rt over time…"
     ],
     "k": [
       "Reading the transmission chains…",
@@ -207,23 +207,110 @@
     return stage.innerText.replace(/\s/g, "") === "";
   }
 
-  function markEmpty() {
-    var pages = {};
-    document.querySelectorAll("#__reactivedoc__ .chart-stage").forEach(function (s) {
-      s.removeAttribute("data-epx-hint"); s.removeAttribute("data-epx-kind");
-      if (!visible(s) || !isEmpty(s) || s.closest(".sidebar")) return;
-      var page = pageOf(s), key = page.id || "doc";
-      var r = s.getBoundingClientRect(), area = r.width * r.height;
-      if (!pages[key] || area > pages[key].area) pages[key] = { stage: s, page: page, area: area };
+  // What each box will hold, by its title (or its tab's label). Every empty box
+  // shows a skeleton of its kind and this line, so no box is ever blank.
+  var BOXES = [
+    [/^sample size/i,            "value", "Observations used in the analysis"],
+    [/^cases$/i,                 "value", "Total cases in your incidence data"],
+    [/^serial interval$/i,       "value", "Serial interval used to estimate Rt"],
+    [/^latest r/i,               "value", "Most recent Rt estimate"],
+    [/model fit statistics/i,    "table", "Goodness of fit: AIC, BIC, log-likelihood"],
+    [/^model parameters/i,       "table", "Fitted parameters with their uncertainty"],
+    [/model statistics/i,        "table", "Posterior medians and 95% credible intervals"],
+    [/confidence interval/i,     "table", "95% confidence intervals for k and Re"],
+    [/distribution plot/i,       "chart", "Fitted distribution drawn over your data"],
+    [/posterior distribution/i,  "chart", "Posterior distribution with its median fit"],
+    [/trace plot/i,              "chart", "MCMC chains over iterations, to check mixing"],
+    [/convergence/i,             "table", "R-hat, effective sample size, divergences"],
+    [/dataset preview/i,         "table", "Your data as the app reads it, row by row"],
+    [/network|transmission/i,    "network", "Who infected whom, as a network"],
+    [/./,                        "chart", "Results appear here"]
+  ];
+
+  function boxLabel(stage) {
+    var w = stage.closest(".chart-wrapper");
+    var t = w && w.querySelector(".chart-title");
+    if (t && t.textContent.trim()) return t.textContent.trim();
+    var pane = stage.closest(".tab-pane");
+    var a = pane && pane.id && document.querySelector('a[href="#' + pane.id + '"]');
+    return a ? a.textContent.trim() : "";
+  }
+
+  function boxKind(stage, label) {
+    var out = stage.querySelector(".html-widget-output, .shiny-html-output");
+    var cls = out ? out.className : "";
+    for (var i = 0; i < BOXES.length; i++) if (BOXES[i][0].test(label)) {
+      var kind = BOXES[i][1];
+      // the widget type wins where the title says nothing about it
+      if (i === BOXES.length - 1) kind = /datatables/.test(cls) ? "table" : /visNetwork/.test(cls) ? "network" : "chart";
+      return { kind: kind, text: BOXES[i][2] };
+    }
+  }
+
+  function clearBox(s) {
+    ["data-epx-hint", "data-epx-kind", "data-epx-ph", "data-epx-label", "data-epx-title"].forEach(function (a) { s.removeAttribute(a); });
+  }
+
+  // a Bayesian run is under way: the app disables its Run button meanwhile
+  function running(page) {
+    var b = page.querySelector("[id^=run_bayes]");
+    return !!(b && b.disabled) || !!document.querySelector(".shiny-progress-notification");
+  }
+
+  function markNotes() {
+    document.querySelectorAll(".section.sidebar span.value-output:not(.epx-note)").forEach(function (n) {
+      if (/^\s*note\s*:/i.test(n.textContent) && !n.querySelector("a, button")) n.classList.add("epx-note");
     });
-    Object.keys(pages).forEach(function (k) {
-      var p = pages[k], text = null;
-      if (!hasFile(p.page)) text = HINT_NO_DATA;
-      else if (p.page.querySelector("[id^=run_bayes]")) text = HINT_RUN;
-      if (text && p.area > 20000) {
-        p.stage.setAttribute("data-epx-hint", text);
-        p.stage.setAttribute("data-epx-kind", text === HINT_RUN ? "run" : "upload");
+  }
+
+  function markEmpty() {
+    markNotes();
+    var pages = [];
+    document.querySelectorAll("#__reactivedoc__ .chart-stage").forEach(function (s) {
+      if (s.closest(".sidebar") || !visible(s)) return;
+      if (!isEmpty(s)) { clearBox(s); return; }
+      var page = pageOf(s), label = boxLabel(s), box = boxKind(s, label);
+      var state = !hasFile(page) ? "Waiting for your data"
+        : running(page) ? "Being calculated…"
+        : page.querySelector("[id^=run_bayes]") ? "Appears after you run the model"
+        : "Being calculated…";
+      s.setAttribute("data-epx-ph", box.kind);
+      s.setAttribute("data-epx-label", box.text + "\n" + state);
+      var r = s.getBoundingClientRect();
+      var entry = pages.filter(function (p) { return p.page === page; })[0];
+      if (!entry) pages.push(entry = { page: page, best: null, area: 0 });
+      if (r.width * r.height > entry.area) { entry.area = r.width * r.height; entry.best = s; }
+    });
+    // the largest empty box on the page carries the instruction for the next step
+    pages.forEach(function (p) {
+      document.querySelectorAll("#__reactivedoc__ [data-epx-hint]").forEach(function (s) {
+        if (s !== p.best && pageOf(s) === p.page) { s.removeAttribute("data-epx-hint"); s.removeAttribute("data-epx-kind"); }
+      });
+      var text = !hasFile(p.page) ? HINT_NO_DATA
+        : running(p.page) ? null
+        : p.page.querySelector("[id^=run_bayes]") ? HINT_RUN : null;
+      if (text && p.best && p.area > 20000) {
+        p.best.setAttribute("data-epx-hint", text);
+        p.best.setAttribute("data-epx-kind", text === HINT_RUN ? "run" : "upload");
+      } else if (p.best) { p.best.removeAttribute("data-epx-hint"); p.best.removeAttribute("data-epx-kind"); }
+    });
+  }
+
+  // ---- count-up for headline numbers (Sample Size, Cases, Latest Rt) ----------
+  function countUp(root) {
+    root.querySelectorAll("*").forEach(function (n) {
+      if (n.children.length) return;
+      var txt = n.textContent.trim();
+      if (!/^-?\d+(\.\d+)?$/.test(txt) || parseFloat(getComputedStyle(n).fontSize) < 24) return;
+      var target = parseFloat(txt), dec = (txt.split(".")[1] || "").length, t0 = null;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      function frame(ts) {
+        if (!t0) t0 = ts;
+        var k = Math.min(1, (ts - t0) / 700), ease = 1 - Math.pow(1 - k, 3);
+        n.textContent = (target * ease).toFixed(dec);
+        if (k < 1) requestAnimationFrame(frame); else n.textContent = txt;
       }
+      requestAnimationFrame(frame);
     });
   }
 
@@ -262,7 +349,24 @@
       if (SLOW_DOWNLOADS.test(this.id || "")) notifyDownload(this.id);
     });
     // panels change on upload, on runs and on page switches; a light poll is enough
-    setInterval(function () { if (!started) markEmpty(); }, 1000);
+    setInterval(markEmpty, 1000);
+
+    // motion: a result fades in when it arrives, and big numbers count up
+    $(document).on("shiny:value", function (e) {
+      var out = e.target;
+      setTimeout(function () {
+        out.classList.remove("epx-fresh"); void out.offsetWidth; out.classList.add("epx-fresh");
+        countUp(out);
+        var s = out.closest(".chart-stage"); if (s) clearBox(s);
+      }, 0);
+    });
+    // motion: the cards of a page slide in, one after another, when it opens
+    $(document).on("shown.bs.tab", ".navbar a", function () {
+      var page = document.querySelector(this.getAttribute("href"));
+      if (!page) return;
+      page.classList.remove("epx-enter"); void page.offsetWidth; page.classList.add("epx-enter");
+      markEmpty();
+    });
   }
 
   if (document.readyState === "loading") {

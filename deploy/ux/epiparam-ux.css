@@ -79,6 +79,58 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23E07B00'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E");
 }
 
+/* ---- placeholders: no box is ever blank --------------------------------------
+ * A skeleton of what the box will hold (shimmering), and a caption under it. */
+.chart-stage[data-epx-ph]:not([data-epx-hint])::before {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -62%);
+  pointer-events: none; z-index: 4; border-radius: 8px;
+  background: linear-gradient(100deg, var(--epx-sk1) 30%, var(--epx-sk2) 50%, var(--epx-sk1) 70%);
+  background-size: 300% 100%; animation: epx-shimmer 1.6s ease-in-out infinite;
+}
+.chart-stage[data-epx-ph="value"]:not([data-epx-hint])::before { width: 34%; max-width: 140px; height: 46px; border-radius: 12px; }
+.chart-stage[data-epx-ph="table"]:not([data-epx-hint])::before {
+  width: 78%; height: 66px; border-radius: 4px;
+  -webkit-mask: repeating-linear-gradient(to bottom, #000 0 14px, transparent 14px 26px);
+          mask: repeating-linear-gradient(to bottom, #000 0 14px, transparent 14px 26px);
+}
+.chart-stage[data-epx-ph="chart"]:not([data-epx-hint])::before,
+.chart-stage[data-epx-ph="network"]:not([data-epx-hint])::before {
+  width: min(70%, 520px); height: min(48%, 210px); border-radius: 0;
+  -webkit-mask: var(--epx-mask-chart) center / contain no-repeat;
+          mask: var(--epx-mask-chart) center / contain no-repeat;
+}
+.chart-stage[data-epx-ph="network"]:not([data-epx-hint])::before {
+  -webkit-mask-image: var(--epx-mask-network); mask-image: var(--epx-mask-network);
+}
+.chart-stage[data-epx-ph]:not([data-epx-hint])::after {
+  content: attr(data-epx-label);
+  position: absolute; left: 50%; top: calc(50% + 30px); transform: translateX(-50%);
+  width: 88%; text-align: center; pointer-events: none; z-index: 4; white-space: pre-line;
+  color: var(--epx-muted); font-size: 13px; line-height: 1.35;
+  font-family: Jost, "Segoe UI", Roboto, Arial, sans-serif;
+}
+.chart-stage[data-epx-ph="value"]:not([data-epx-hint])::after { top: calc(50% + 28px); font-size: 12.5px; }
+.chart-stage[data-epx-ph="chart"]:not([data-epx-hint])::after,
+.chart-stage[data-epx-ph="network"]:not([data-epx-hint])::after { top: auto; bottom: 12%; }
+
+:root {
+  --epx-muted: #8a8172;
+  --epx-sk1: rgba(139, 90, 0, .08); --epx-sk2: rgba(139, 90, 0, .18);
+  /* silhouettes: a histogram with a fitted curve; nodes and links */
+  --epx-mask-chart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 90'%3E%3Cg fill='%23000'%3E%3Crect x='10' y='62' width='16' height='26' rx='2'/%3E%3Crect x='30' y='40' width='16' height='48' rx='2'/%3E%3Crect x='50' y='18' width='16' height='70' rx='2'/%3E%3Crect x='70' y='8' width='16' height='80' rx='2'/%3E%3Crect x='90' y='22' width='16' height='66' rx='2'/%3E%3Crect x='110' y='40' width='16' height='48' rx='2'/%3E%3Crect x='130' y='56' width='16' height='32' rx='2'/%3E%3Crect x='150' y='68' width='16' height='20' rx='2'/%3E%3Crect x='170' y='76' width='16' height='12' rx='2'/%3E%3C/g%3E%3C/svg%3E");
+  --epx-mask-network: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 90'%3E%3Cg stroke='%23000' stroke-width='2' fill='none'%3E%3Cpath d='M30 45L80 20L130 30L170 60M80 20L90 70L130 30M90 70L150 80M30 45L90 70'/%3E%3C/g%3E%3Cg fill='%23000'%3E%3Ccircle cx='30' cy='45' r='9'/%3E%3Ccircle cx='80' cy='20' r='11'/%3E%3Ccircle cx='130' cy='30' r='8'/%3E%3Ccircle cx='170' cy='60' r='7'/%3E%3Ccircle cx='90' cy='70' r='10'/%3E%3Ccircle cx='150' cy='80' r='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* motion: results fade in; a page's cards rise in one after another */
+.epx-fresh { animation: epx-fadein .5s ease both; }
+.epx-enter .chart-wrapper { animation: epx-rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+.epx-enter .chart-wrapper:nth-of-type(2) { animation-delay: .05s; }
+.epx-enter .chart-wrapper:nth-of-type(3) { animation-delay: .1s; }
+.epx-enter .dashboard-row:nth-of-type(2) .chart-wrapper,
+.epx-enter .dashboard-row:nth-of-type(2) .tabbed { animation-delay: .15s; }
+@keyframes epx-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes epx-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
 /* download notice sits above the busy pill when both show */
 .epx-toast { bottom: 72px; }
 
