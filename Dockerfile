@@ -51,6 +51,7 @@ RUN Rscript precompile_models.R --bundle \
 # ---- 4. data files and assets, beside the Rmd -------------------------------
 COPY *.csv *.rds one_logo.png User_manual.pdf ./
 COPY fonts/ ./fonts/
+COPY deploy/run_app.R ./
 
 # ---- 5. run as an unprivileged user -----------------------------------------
 RUN useradd --create-home --uid 1001 epiparam \
@@ -59,4 +60,4 @@ RUN useradd --create-home --uid 1001 epiparam \
 USER epiparam
 
 EXPOSE 3838
-CMD ["R", "--no-save", "-e", "rmarkdown::run('/srv/epiparam/Epiparam_Full_App_16_Oct_2026.Rmd', shiny_args = list(host = '0.0.0.0', port = 3838, launch.browser = FALSE))"]
+CMD ["Rscript", "/srv/epiparam/run_app.R"]

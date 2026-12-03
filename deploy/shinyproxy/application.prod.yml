@@ -36,6 +36,10 @@ proxy:
       port: 3838
       container-memory-limit: 3g
       container-cpu-limit: 4
+      # Keep two containers started and warmed up (R packages attached, ~0.6 GB
+      # each), so a visitor gets one at once instead of waiting for R to start.
+      # A replacement is started as soon as one is taken.
+      minimum-seats-available: 2
 
 # Nginx sets X-Forwarded-Proto/Host, so redirects stay on https://
 server:
