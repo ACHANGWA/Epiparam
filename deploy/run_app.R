@@ -63,7 +63,29 @@ warm_visit <- function(url) {
     if (isTRUE(n > 50) || Sys.time() > deadline) break
     Sys.sleep(0.5)
   }
-  isTRUE(n > 50)
+  if (!isTRUE(n > 50)) return(character(0))
+  # the scripts and styles the dashboard loaded, in order, as paths relative to the app
+  files <- b$Runtime$evaluate(
+    "JSON.stringify(performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin) && /[.](js|css)$/.test(u)).map(u => u.slice(location.origin.length + 1)))"
+  )$result$value
+  unique(jsonlite::fromJSON(files))
+}
+
+# The dashboard's ~75 scripts and styles are fetched one after another once the
+# page arrives, each a round trip (~0.3 s from Cameroon to Tokyo, ~20 s in all).
+# preload.js asks the browser for all of them at once, in parallel, while R is
+# still building the page; the one-by-one requests then find them ready. Nginx
+# adds <script src="epiparam-preload/preload.js"> to the first page it serves.
+write_preload <- function(files, dir = file.path(tempdir(), "epiparam-preload")) {
+  dir.create(dir, showWarnings = FALSE)
+  js <- sprintf(paste0(
+    "(function(){var f=%s,h=document.head;f.forEach(function(p){",
+    "var l=document.createElement('link');l.rel='preload';",
+    "l.as=/[.]css$/.test(p)?'style':'script';l.href=p;h.appendChild(l);});})();"),
+    jsonlite::toJSON(files))
+  writeLines(js, file.path(dir, "preload.js"))
+  shiny::addResourcePath("epiparam-preload", dir)
+  length(files)
 }
 
 if (!identical(Sys.getenv("EPIPARAM_WARMUP"), "false") &&
@@ -75,9 +97,10 @@ if (!identical(Sys.getenv("EPIPARAM_WARMUP"), "false") &&
   check <- function() if (visitor$is_alive()) later::later(check, 0.5) else shiny::stopApp()
   later::later(check, 0.5)
   try(run_app("127.0.0.1", warm_port))
-  ok <- tryCatch(visitor$get_result(), error = function(e) FALSE)
-  message("warm-up ", if (isTRUE(ok)) "done" else "skipped (headless visit failed)",
+  files <- tryCatch(visitor$get_result(), error = function(e) character(0))
+  message("warm-up ", if (length(files)) "done" else "skipped (headless visit failed)",
           " in ", elapsed(t1), " s")
+  if (length(files)) message("preload list: ", write_preload(files), " files")
 }
 
 run_app("0.0.0.0", port)
