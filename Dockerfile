@@ -52,6 +52,7 @@ RUN Rscript precompile_models.R --bundle \
 COPY *.csv *.rds one_logo.png User_manual.pdf ./
 COPY fonts/ ./fonts/
 COPY deploy/run_app.R ./
+COPY deploy/ux/ ./ux/
 
 # ---- 5. run as an unprivileged user -----------------------------------------
 RUN useradd --create-home --uid 1001 epiparam \

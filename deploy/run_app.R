@@ -38,6 +38,11 @@ suppressPackageStartupMessages(for (p in c(
 )) library(p, character.only = TRUE))
 message("packages attached in ", elapsed(t0), " s")
 
+# the UX layer (loading screen, busy bar, status messages): deploy/ux, served
+# at epiparam-ux/ and added to the first page by Nginx
+ux_dir <- file.path(app_dir, "ux")
+if (dir.exists(ux_dir)) shiny::addResourcePath("epiparam-ux", ux_dir)
+
 run_app <- function(host, port)
   rmarkdown::run(rmd,
                  shiny_args = list(host = host, port = port, launch.browser = FALSE),
