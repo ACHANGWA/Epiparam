@@ -13,6 +13,27 @@
 (function () {
   "use strict";
 
+  // ---- phones: keep flexdashboard's desktop layout ---------------------------
+  // Below 768 px flexdashboard switches to its own phone layout, which breaks
+  // this app (the sidebar, and with it the upload, vanishes; the page grows to
+  // ~80,000 px wide). It decides with this one media query, so answer it with
+  // "wide screen"; epiparam-mobile.css then reshapes the desktop layout for
+  // small screens. Every other media query is answered normally.
+  var FD_WIDE = "only screen and (min-width: 768px)";
+  var realMatchMedia = window.matchMedia ? window.matchMedia.bind(window) : null;
+  if (realMatchMedia) {
+    window.matchMedia = function (q) {
+      if (q === FD_WIDE) {
+        return { matches: true, media: q, onchange: null,
+                 addListener: function () {}, removeListener: function () {},
+                 addEventListener: function () {}, removeEventListener: function () {},
+                 dispatchEvent: function () { return false; } };
+      }
+      return realMatchMedia(q);
+    };
+  }
+  function isPhone() { return !!(realMatchMedia && realMatchMedia("(max-width: 767.98px)").matches); }
+
   var LOADER = [
     "Starting your EpiParam session…",
     "Loading the R analysis engine…",
@@ -190,6 +211,8 @@
   }
 
   // ---- empty panels: say what to do next ------------------------------------
+  var HINT_NO_DATA_PHONE = "No data yet. Tap “Data & settings” to upload a CSV, " +
+    "or to download the mock data and try an example.";
   var HINT_NO_DATA = "No data yet. Upload a CSV with “Choose CSV File” in the sidebar, " +
     "or click “Download Mock Data” to try a ready-made example.";
   var HINT_RUN = "Data loaded. Pick the model and iterations in the sidebar, " +
@@ -315,7 +338,7 @@
       document.querySelectorAll("#__reactivedoc__ [data-epx-hint]").forEach(function (s) {
         if (s !== p.best && pageOf(s) === p.page) { s.removeAttribute("data-epx-hint"); s.removeAttribute("data-epx-kind"); }
       });
-      var text = !hasFile(p.page) ? HINT_NO_DATA
+      var text = !hasFile(p.page) ? (isPhone() ? HINT_NO_DATA_PHONE : HINT_NO_DATA)
         : running(p.page) || hasRun(p.page) ? null
         : p.page.querySelector("[id^=run_bayes]") ? HINT_RUN : null;
       if (text && p.best && p.area > 20000) {
@@ -370,6 +393,51 @@
     toastTimer = setTimeout(function () { toast.classList.remove("epx-on"); clearInterval(toastClock); }, 25000);
   }
 
+  // ---- phones: the sidebar becomes a slide-in panel ------------------------------
+  // A floating button opens it; it closes on the backdrop, after a file is
+  // chosen, after Run, and on a page switch. Wider screens are unaffected.
+  var fab, backdrop;
+  function drawer(open) {
+    document.body.classList.toggle("epx-drawer-open", !!open);
+    if (fab) {
+      fab.setAttribute("aria-expanded", open ? "true" : "false");
+      fab.lastChild.textContent = open ? "Close" : "Data & settings";
+    }
+  }
+  function buildDrawer() {
+    if (fab || !document.querySelector("#__reactivedoc__ .section.sidebar")) return;
+    backdrop = el("div", "epx-backdrop");
+    backdrop.addEventListener("click", function () { drawer(false); });
+    fab = el("button", "epx-fab");
+    fab.type = "button";
+    fab.setAttribute("aria-label", "Data and settings");
+    fab.setAttribute("aria-expanded", "false");
+    fab.appendChild(el("span", "epx-fab-icon"));
+    fab.appendChild(el("span", "epx-fab-text", "Data & settings"));
+    fab.addEventListener("click", function () { drawer(!document.body.classList.contains("epx-drawer-open")); });
+    document.body.appendChild(backdrop);
+    document.body.appendChild(fab);
+    document.addEventListener("change", function (e) {
+      if (isPhone() && e.target.matches && e.target.matches(".section.sidebar input[type=file]"))
+        setTimeout(function () { drawer(false); }, 700);
+    }, true);
+    document.addEventListener("click", function (e) {
+      if (isPhone() && e.target.closest && e.target.closest("[id^=run_bayes]")) drawer(false);
+    }, true);
+    // widgets size themselves to the new card sizes
+    window.dispatchEvent(new Event("resize"));
+  }
+
+  // each card says what it holds, so the phone layout can size it
+  function tagCards() {
+    document.querySelectorAll("#__reactivedoc__ .chart-wrapper:not([data-epx-card])").forEach(function (w) {
+      var s = w.querySelector(".chart-stage");
+      if (!s) return;
+      var b = boxKind(s, boxLabel(s));
+      w.setAttribute("data-epx-card", w.closest(".nav-tabs-custom") ? "tabbed" : b.kind);
+    });
+  }
+
   function hook() {
     var $ = window.jQuery;
     if (!$) return setTimeout(hook, 50);
@@ -378,7 +446,7 @@
       if (SLOW_DOWNLOADS.test(this.id || "")) notifyDownload(this.id);
     });
     // panels change on upload, on runs and on page switches; a light poll is enough
-    setInterval(markEmpty, 1000);
+    setInterval(function () { markEmpty(); tagCards(); buildDrawer(); }, 1000);
 
     // motion: a result fades in when it arrives, and big numbers count up
     $(document).on("shiny:value", function (e) {
@@ -394,6 +462,8 @@
       var page = document.querySelector(this.getAttribute("href"));
       if (!page) return;
       page.classList.remove("epx-enter"); void page.offsetWidth; page.classList.add("epx-enter");
+      drawer(false);
+      if (isPhone()) window.scrollTo(0, 0);
       markEmpty();
     });
   }
