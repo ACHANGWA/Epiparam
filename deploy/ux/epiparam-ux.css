@@ -88,7 +88,8 @@
   pointer-events: none; z-index: 4; border-radius: 8px;
   background: var(--epx-sk1);
 }
-html.shiny-busy .chart-stage[data-epx-ph]:not([data-epx-hint])::before {
+html.shiny-busy .chart-stage[data-epx-ph]:not([data-epx-hint])::before,
+.chart-stage[data-epx-loading]:not([data-epx-hint])::before {
   background: linear-gradient(100deg, var(--epx-sk1) 30%, var(--epx-sk2) 50%, var(--epx-sk1) 70%);
   background-size: 300% 100%; animation: epx-shimmer 1.6s ease-in-out infinite;
 }

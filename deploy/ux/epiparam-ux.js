@@ -248,7 +248,7 @@
   }
 
   function clearBox(s) {
-    ["data-epx-hint", "data-epx-kind", "data-epx-ph", "data-epx-label", "data-epx-title"].forEach(function (a) { s.removeAttribute(a); });
+    ["data-epx-hint", "data-epx-kind", "data-epx-ph", "data-epx-label", "data-epx-title", "data-epx-loading"].forEach(function (a) { s.removeAttribute(a); });
   }
 
   // a Bayesian run is under way: the app disables its Run button meanwhile
@@ -263,19 +263,55 @@
     });
   }
 
+  // A Bayesian page has run once its results are on screen. The other tabs of
+  // that page then hold results too: Shiny only draws a hidden tab when it is
+  // opened, so the tab is briefly empty, and must say "loading", never "run".
+  // The mark is kept until a different file is uploaded.
+  var RESULT_BOX = /model statistics|posterior|trace|convergence/i;
+
+  function fileName(page) {
+    var t = page.querySelector(".input-group input[type=text]");
+    return t ? t.value : "";
+  }
+
+  function hasRun(page) {
+    var b = page.querySelector("[id^=run_bayes]");
+    if (!b) return false;
+    if (page.getAttribute("data-epx-ran") && page.getAttribute("data-epx-ran") !== fileName(page))
+      page.removeAttribute("data-epx-ran");
+    if (!page.getAttribute("data-epx-ran")) {
+      var done = [].some.call(page.querySelectorAll(".chart-stage"), function (s) {
+        return RESULT_BOX.test(boxLabel(s)) && !isEmpty(s);
+      });
+      if (done) page.setAttribute("data-epx-ran", fileName(page));
+    }
+    return !!page.getAttribute("data-epx-ran");
+  }
+
+  // A box that has just come into view gets a moment to fill before any
+  // placeholder shows, so a tab that loads quickly never flashes one.
+  var GRACE_MS = 1200, shownAt = new WeakMap();
+
   function markEmpty() {
     markNotes();
-    var pages = [];
+    var pages = [], now = Date.now();
     document.querySelectorAll("#__reactivedoc__ .chart-stage").forEach(function (s) {
-      if (s.closest(".sidebar") || !visible(s)) return;
+      if (s.closest(".sidebar")) return;
+      if (!visible(s)) { shownAt.delete(s); return; }
+      if (!shownAt.has(s)) shownAt.set(s, now);
       if (!isEmpty(s)) { clearBox(s); return; }
+      if (now - shownAt.get(s) < GRACE_MS) return;
       var page = pageOf(s), label = boxLabel(s), box = boxKind(s, label);
+      var ran = hasRun(page);
       var state = !hasFile(page) ? "Waiting for your data"
         : running(page) ? "Being calculated…"
+        : ran ? "Loading this view…"
         : page.querySelector("[id^=run_bayes]") ? "Appears after you run the model"
         : "Being calculated…";
       s.setAttribute("data-epx-ph", box.kind);
       s.setAttribute("data-epx-label", box.text + "\n" + state);
+      // loading a view that already has results: shimmer, as while computing
+      if (ran) s.setAttribute("data-epx-loading", ""); else s.removeAttribute("data-epx-loading");
       var r = s.getBoundingClientRect();
       var entry = pages.filter(function (p) { return p.page === page; })[0];
       if (!entry) pages.push(entry = { page: page, best: null, area: 0 });
@@ -287,7 +323,7 @@
         if (s !== p.best && pageOf(s) === p.page) { s.removeAttribute("data-epx-hint"); s.removeAttribute("data-epx-kind"); }
       });
       var text = !hasFile(p.page) ? HINT_NO_DATA
-        : running(p.page) ? null
+        : running(p.page) || hasRun(p.page) ? null
         : p.page.querySelector("[id^=run_bayes]") ? HINT_RUN : null;
       if (text && p.best && p.area > 20000) {
         p.best.setAttribute("data-epx-hint", text);
