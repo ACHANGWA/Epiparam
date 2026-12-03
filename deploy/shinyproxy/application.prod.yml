@@ -41,6 +41,5 @@ proxy:
 server:
   forward-headers-strategy: native
 
-logging:
-  file:
-    name: /opt/shinyproxy/logs/shinyproxy.log
+# Logs go to `docker logs shinyproxy` (ShinyProxy 3.2 runs as a non-root user
+# and cannot write into the root-owned log volume).
