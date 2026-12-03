@@ -288,19 +288,12 @@
     return !!page.getAttribute("data-epx-ran");
   }
 
-  // A box that has just come into view gets a moment to fill before any
-  // placeholder shows, so a tab that loads quickly never flashes one.
-  var GRACE_MS = 1200, shownAt = new WeakMap();
-
   function markEmpty() {
     markNotes();
-    var pages = [], now = Date.now();
+    var pages = [];
     document.querySelectorAll("#__reactivedoc__ .chart-stage").forEach(function (s) {
-      if (s.closest(".sidebar")) return;
-      if (!visible(s)) { shownAt.delete(s); return; }
-      if (!shownAt.has(s)) shownAt.set(s, now);
+      if (s.closest(".sidebar") || !visible(s)) return;
       if (!isEmpty(s)) { clearBox(s); return; }
-      if (now - shownAt.get(s) < GRACE_MS) return;
       var page = pageOf(s), label = boxLabel(s), box = boxKind(s, label);
       var ran = hasRun(page);
       var state = !hasFile(page) ? "Waiting for your data"
