@@ -189,10 +189,80 @@
     pillTime.textContent = "";
   }
 
+  // ---- empty panels: say what to do next ------------------------------------
+  var HINT_NO_DATA = "No data yet. Upload a CSV with “Choose CSV File” in the sidebar, " +
+    "or click “Download Mock Data” to try a ready-made example.";
+  var HINT_RUN = "Data loaded. Pick the model and iterations in the sidebar, " +
+    "then click “Run Bayesian Model”.";
+
+  function pageOf(node) { return node.closest(".section.level1") || document; }
+
+  function hasFile(page) {
+    var t = page.querySelector(".input-group input[type=text][readonly], .input-group input.form-control[type=text]");
+    return !!(t && t.value && !/no file/i.test(t.value));
+  }
+
+  function isEmpty(stage) {
+    if (stage.querySelector("svg, canvas, img, table, iframe")) return false;
+    return stage.innerText.replace(/\s/g, "") === "";
+  }
+
+  function markEmpty() {
+    var pages = {};
+    document.querySelectorAll("#__reactivedoc__ .chart-stage").forEach(function (s) {
+      s.removeAttribute("data-epx-hint"); s.removeAttribute("data-epx-kind");
+      if (!visible(s) || !isEmpty(s) || s.closest(".sidebar")) return;
+      var page = pageOf(s), key = page.id || "doc";
+      var r = s.getBoundingClientRect(), area = r.width * r.height;
+      if (!pages[key] || area > pages[key].area) pages[key] = { stage: s, page: page, area: area };
+    });
+    Object.keys(pages).forEach(function (k) {
+      var p = pages[k], text = null;
+      if (!hasFile(p.page)) text = HINT_NO_DATA;
+      else if (p.page.querySelector("[id^=run_bayes]")) text = HINT_RUN;
+      if (text && p.area > 20000) {
+        p.stage.setAttribute("data-epx-hint", text);
+        p.stage.setAttribute("data-epx-kind", text === HINT_RUN ? "run" : "upload");
+      }
+    });
+  }
+
+  // ---- slow downloads: say they are being prepared ---------------------------
+  // these three render a high-resolution image in a hidden browser first
+  var SLOW_DOWNLOADS = /download_high_quality|download_full_network/;
+  var toast, toastTimer, toastClock;
+
+  function notifyDownload(id) {
+    if (!toast) {
+      toast = el("div", "epx-pill epx-toast");
+      toast.setAttribute("role", "status");
+      toast.appendChild(el("span", "epx-dot"));
+      toast.appendChild(el("span", "epx-pill-msg"));
+      toast.appendChild(el("span", "epx-pill-time"));
+      document.body.appendChild(toast);
+    }
+    var what = /pdf/.test(id) ? "PDF" : "image";
+    toast.children[1].textContent = "Preparing a high-resolution " + what +
+      "… your download starts by itself, usually within 10–20 s";
+    toast.children[2].textContent = "";
+    toast.classList.add("epx-on");
+    var t0 = Date.now();
+    clearInterval(toastClock); clearTimeout(toastTimer);
+    toastClock = setInterval(function () {
+      toast.children[2].textContent = " · " + Math.round((Date.now() - t0) / 1000) + " s";
+    }, 1000);
+    toastTimer = setTimeout(function () { toast.classList.remove("epx-on"); clearInterval(toastClock); }, 25000);
+  }
+
   function hook() {
     var $ = window.jQuery;
     if (!$) return setTimeout(hook, 50);
     $(document).on("shiny:busy", onBusy).on("shiny:idle", onIdle);
+    $(document).on("click", "a.shiny-download-link", function () {
+      if (SLOW_DOWNLOADS.test(this.id || "")) notifyDownload(this.id);
+    });
+    // panels change on upload, on runs and on page switches; a light poll is enough
+    setInterval(function () { if (!started) markEmpty(); }, 1000);
   }
 
   if (document.readyState === "loading") {

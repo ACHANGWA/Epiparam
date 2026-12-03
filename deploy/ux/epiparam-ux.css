@@ -63,6 +63,25 @@
   animation: epx-spin .8s linear infinite;
 }
 
+/* ---- empty panel hint -------------------------------------------------------- */
+.chart-stage[data-epx-hint]::before {
+  content: attr(data-epx-hint);
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(460px, 80%); padding: 18px 22px 18px 56px; box-sizing: border-box;
+  border: 1.5px dashed rgba(139, 90, 0, .35); border-radius: 10px;
+  background: rgba(139, 90, 0, .04) no-repeat 18px 50% / 24px 24px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238B5A00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpolyline points='17 8 12 3 7 8'/%3E%3Cline x1='12' y1='3' x2='12' y2='15'/%3E%3C/svg%3E");
+  color: #5c4a2a; font-size: 14px; line-height: 1.45; text-align: left;
+  font-family: Jost, "Segoe UI", Roboto, Arial, sans-serif; pointer-events: none; z-index: 5;
+}
+
+.chart-stage[data-epx-kind="run"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23E07B00'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E");
+}
+
+/* download notice sits above the busy pill when both show */
+.epx-toast { bottom: 72px; }
+
 @keyframes epx-spin { to { transform: rotate(360deg); } }
 @keyframes epx-slide { from { left: -40%; } to { left: 100%; } }
 @keyframes epx-fade { from { opacity: 0; } to { opacity: 1; } }
