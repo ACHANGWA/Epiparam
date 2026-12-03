@@ -37,13 +37,25 @@
       "Computing the mean, median and percentiles…",
       "Drawing the distribution plots…"
     ],
-    "bayesian": [
+    // Bayesian pages: the app's own progress box names the real phase
+    // ("initializing", "sampling chains", "extracting posteriors"); these follow it
+    "bayes-init": [
       "Preparing the data for Stan…",
+      "Loading the compiled model…"
+    ],
+    "bayes-sampling": [
       "Sampling 4 Markov chains…",
       "Exploring the posterior distribution…",
-      "Still sampling: larger datasets and more iterations take longer…",
+      "Still sampling: more iterations and larger datasets take longer…"
+    ],
+    "bayes-extract": [
+      "Extracting the posterior draws…",
       "Checking convergence (R-hat, effective sample size)…",
       "Summarising medians and 95% credible intervals…"
+    ],
+    "bayes-draw": [
+      "Drawing the posterior and trace plots…",
+      "Filling in the results tables…"
     ],
     "r_t": [
       "Building the daily incidence curve…",
@@ -65,6 +77,9 @@
   };
 
   var ROTATE_MS = 2600, SHOW_AFTER_MS = 450;
+
+  // offsetParent is null for position:fixed elements, so test layout boxes instead
+  function visible(e) { return !!(e && e.getClientRects().length); }
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -88,7 +103,7 @@
     box.style.display = "block"; // rmarkdown otherwise shows it after a delay
     var i = 0;
     var timer = setInterval(function () {
-      if (!document.body.contains(box) || box.offsetParent === null) { clearInterval(timer); return; }
+      if (!visible(box)) { clearInterval(timer); return; }
       i = Math.min(i + 1, LOADER.length - 1);
       msg.textContent = LOADER[i];
     }, 1800);
@@ -99,7 +114,15 @@
     var a = document.querySelector(".navbar a.nav-link.active, .navbar li.active > a");
     var h = ((a && a.getAttribute("href")) || location.hash || "").toLowerCase();
     var progress = document.querySelector(".shiny-progress-notification");
-    if (/bayes/.test(h) || (progress && /bayes/i.test(progress.textContent))) return "bayesian";
+    var ptext = progress ? progress.textContent.toLowerCase() : "";
+    if (/bayes/.test(ptext)) {
+      if (/extract/.test(ptext)) return "bayes-extract";
+      if (/sampling/.test(ptext)) return "bayes-sampling";
+      return "bayes-init";
+    }
+    // a Bayesian page before the app's progress box appears = still preparing;
+    // after it has gone = drawing the results
+    if (/bayes/.test(h)) return started && Date.now() - started < 2500 ? "bayes-init" : "bayes-draw";
     if (/serial/.test(h)) return "serial-interval";
     if (/incubation/.test(h)) return "incubation-period";
     if (/r_t|section-r-t/.test(h)) return "r_t";
@@ -108,7 +131,7 @@
   }
 
   // ---- busy bar and status pill --------------------------------------------
-  var bar, pill, pillMsg, pillTime, showTimer, rotTimer, clockTimer, started, step;
+  var bar, pill, pillMsg, pillTime, showTimer, rotTimer, clockTimer, phaseTimer, started, step;
 
   function build() {
     if (bar) return;
@@ -125,9 +148,14 @@
     document.body.appendChild(pill);
   }
 
+  var lastKey;
   function setMessage() {
-    var list = STEPS[pageKey()] || STEPS["default"];
-    pillMsg.textContent = list[Math.min(step, list.length - 1)];
+    var key = pageKey();
+    if (key !== lastKey) { lastKey = key; step = 0; } // a new phase starts its own list
+    var list = STEPS[key] || STEPS["default"];
+    // Bayesian phases cycle until the phase changes; other pages stop on their last step
+    var i = /^bayes/.test(key) ? step % list.length : Math.min(step, list.length - 1);
+    pillMsg.textContent = list[i];
   }
 
   function onBusy() {
@@ -137,9 +165,14 @@
     step = 0;
     bar.classList.add("epx-on");
     showTimer = setTimeout(function () {
+      // the loading screen already speaks while the dashboard is being built
+      var loader = document.getElementById("rmd_loader");
+      if (visible(loader)) return;
       setMessage();
       pill.classList.add("epx-on");
       rotTimer = setInterval(function () { step++; setMessage(); }, ROTATE_MS);
+      // follow phase changes promptly, between rotations
+      phaseTimer = setInterval(function () { if (pageKey() !== lastKey) setMessage(); }, 400);
       clockTimer = setInterval(function () {
         var s = Math.round((Date.now() - started) / 1000);
         pillTime.textContent = s >= 3 ? " · " + s + " s" : "";
@@ -149,8 +182,8 @@
 
   function onIdle() {
     if (!bar) return;
-    clearTimeout(showTimer); clearInterval(rotTimer); clearInterval(clockTimer);
-    started = null;
+    clearTimeout(showTimer); clearInterval(rotTimer); clearInterval(clockTimer); clearInterval(phaseTimer);
+    started = null; lastKey = null;
     bar.classList.remove("epx-on");
     pill.classList.remove("epx-on");
     pillTime.textContent = "";

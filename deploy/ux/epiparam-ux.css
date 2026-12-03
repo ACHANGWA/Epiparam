@@ -2,11 +2,14 @@
 :root { --epx-brand: #8B5A00; --epx-accent: #E07B00; --epx-ink: #2b2b2b; }
 
 /* ---- loading screen ------------------------------------------------------ */
-#rmd_loader_wrapper { position: fixed; inset: 0; background: #FBFBFB; z-index: 2000; }
+/* rmarkdown lays its loader out as a table (rmd_loader.css); pin ours to the
+   middle of the window instead */
+#rmd_loader_wrapper { background: #FBFBFB; z-index: 2000; }
 #rmd_loader[data-epx] {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: min(420px, 86vw); text-align: center; font-family: Jost, "Segoe UI", Roboto, Arial, sans-serif;
-  color: var(--epx-ink);
+  display: block !important; position: fixed !important; top: 50% !important; left: 50% !important;
+  transform: translate(-50%, -50%) !important; height: auto !important;
+  width: min(420px, 86vw) !important; text-align: center;
+  font-family: Jost, "Segoe UI", Roboto, Arial, sans-serif; color: var(--epx-ink);
 }
 .epx-brand { font-size: 34px; font-weight: 700; color: var(--epx-brand); letter-spacing: .5px; margin-bottom: 22px; }
 .epx-spinner {
