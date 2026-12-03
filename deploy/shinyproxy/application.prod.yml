@@ -7,7 +7,10 @@
 
 proxy:
   title: EpiParam
-  landing-page: /app/epiparam
+  # app_direct, not /app/: the page and its files keep one address across
+  # visits (/app/ puts a new id in every file path), so browsers can cache
+  # them. Each visitor still gets their own container.
+  landing-page: /app_direct/epiparam/
   port: 8080
   authentication: none
   hide-navbar: true
